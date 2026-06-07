@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Plus, Search, ChevronDown, ChevronUp, Brain, Mail, Star, Loader, Trash2, Edit2, Filter } from 'lucide-react'
-import { getSupabase } from '../lib/supabase'
+import { getSupabase, invokeFunction } from '../lib/supabase'
 import { generateAuditReport, generateColdEmail, scoreLeadPotential, detectAutomationOpportunities } from '../lib/gemma'
-import { isConfigured, getConfig } from '../lib/config'
+import { isConfigured } from '../lib/config'
 import type { Lead, LeadStatus } from '../lib/types'
 
 const STATUSES: LeadStatus[] = ['Lead', 'Contacted', 'Proposal Sent', 'Meeting Booked', 'Closed Won', 'Closed Lost']
@@ -114,50 +114,21 @@ export default function LeadsCRM() {
   }
 
   async function findLeadsWithApollo() {
-    const config = getConfig()
-    if (!config.apolloKey) { setApolloError('Apollo.io API key not configured'); return }
     if (!apolloNiche.trim()) { setApolloError('Enter a niche/industry to search'); return }
     setApolloLoading(true)
     setApolloError('')
     try {
-      const res = await fetch('https://api.apollo.io/v1/mixed_people/search', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Api-Key': config.apolloKey },
-        body: JSON.stringify({
-          q_keywords: apolloNiche,
-          person_titles: ['CEO', 'Founder', 'Owner', 'Managing Director'],
-          per_page: 10,
-        }),
-      })
-      const data = await res.json() as { people?: Record<string, unknown>[] }
-      const people = data.people || []
-      if (people.length === 0) { setApolloError('No leads found for this niche'); return }
-
-      const sb = getSupabase()
-      const newLeads: Lead[] = []
-      for (const p of people) {
-        const org = p.organization as Record<string, unknown> | undefined
-        const phones = p.phone_numbers as { sanitized_number?: string }[] | undefined
-        const leadData = {
-          business_name: (org?.name as string) || (p.name as string) || 'Unknown',
-          industry: apolloNiche,
-          owner_name: p.name as string | null,
-          email: p.email as string | null,
-          phone: phones?.[0]?.sanitized_number ?? null,
-          website: org?.website_url as string | null,
-          linkedin: p.linkedin_url as string | null,
-          country: (p.country as string) || 'US',
-          revenue_estimate: org?.estimated_num_employees
-            ? (org.estimated_num_employees as number) * 150000
-            : null,
-          employee_count: org?.estimated_num_employees as number | null,
-          status: 'Lead' as LeadStatus,
-          deal_size: 10000,
-        }
-        const { data: inserted } = await sb.from('leads').insert(leadData).select().single()
-        if (inserted) newLeads.push(inserted as Lead)
+      // The apollo-search Edge Function holds APOLLO_API_KEY, searches, dedupes,
+      // and inserts org-scoped leads server-side; it returns the new rows.
+      const { inserted, duplicates } = await invokeFunction<{ inserted: Lead[]; duplicates: number }>(
+        'apollo-search',
+        { niche: apolloNiche.trim() },
+      )
+      if (!inserted || inserted.length === 0) {
+        setApolloError(duplicates ? `No new leads (${duplicates} duplicates skipped)` : 'No leads found for this niche')
+        return
       }
-      setLeads(prev => [...newLeads, ...prev])
+      setLeads(prev => [...inserted, ...prev])
       setApolloNiche('')
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)

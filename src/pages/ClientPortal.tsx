@@ -1,28 +1,27 @@
 import { CheckCircle, Zap, Brain, Users, DollarSign, Calendar } from 'lucide-react'
-import { isConfigured, getConfig } from '../lib/config'
+import { isConfigured } from '../lib/config'
 
 export default function ClientPortal() {
   const configured = isConfigured()
-  const config = getConfig()
 
   const capabilities = [
     {
       label: 'AI Business Audits',
       desc: 'Deep analysis of business processes and automation opportunities via Gemma',
       icon: Brain,
-      active: !!config.geminiKey,
+      active: configured,
     },
     {
       label: 'Personalized Outreach',
       desc: 'AI-generated cold emails tailored to each prospect via Gemma-3-27B-IT',
       icon: Zap,
-      active: !!config.geminiKey,
+      active: configured,
     },
     {
       label: 'Lead Intelligence',
       desc: 'Apollo.io-powered prospect discovery and enrichment',
       icon: Users,
-      active: !!config.apolloKey,
+      active: configured,
     },
     {
       label: 'CRM & Pipeline',

@@ -1,0 +1,31 @@
+# Supabase project configuration.
+# Set project_id to your project ref (or run `supabase init` to generate a full file).
+project_id = "axon-hub"
+
+# Webhooks are called by external providers (no Supabase JWT) — disable JWT
+# verification for them. Each verifies its own provider signature/token instead.
+[functions.razorpay-webhook]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.brevo-webhook]
+verify_jwt = false
+
+# User-invoked functions keep JWT verification on (the default) and also
+# re-check the caller via authenticate().
+[functions.gemma]
+verify_jwt = true
+
+[functions.apollo-search]
+verify_jwt = true
+
+[functions.razorpay-order]
+verify_jwt = true
+
+[functions.stripe-checkout]
+verify_jwt = true
+
+[functions.brevo-send]
+verify_jwt = true

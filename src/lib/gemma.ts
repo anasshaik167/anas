@@ -1,20 +1,14 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
-import { getConfig } from './config'
+import { invokeFunction } from './supabase'
 import type { Lead } from './types'
 
-const GEMMA_MODEL = 'gemma-3-27b-it'
-
-function getGemmaClient() {
-  const config = getConfig()
-  if (!config.geminiKey) throw new Error('Gemma API key not configured')
-  return new GoogleGenerativeAI(config.geminiKey)
-}
-
+/**
+ * All Gemma calls go through the `gemma` Supabase Edge Function, which holds the
+ * Google AI Studio key as a server-side secret and adds retry/timeout/usage
+ * tracking. The browser never sees the API key.
+ */
 async function generateText(prompt: string): Promise<string> {
-  const genAI = getGemmaClient()
-  const model = genAI.getGenerativeModel({ model: GEMMA_MODEL })
-  const result = await model.generateContent(prompt)
-  return result.response.text()
+  const { text } = await invokeFunction<{ text: string }>('gemma', { prompt })
+  return text
 }
 
 export async function generateAuditReport(lead: Lead): Promise<string> {

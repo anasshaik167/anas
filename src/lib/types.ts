@@ -45,6 +45,7 @@ export interface Campaign {
   total_leads: number
   sent: number
   opens: number
+  clicks: number
   replies: number
   meetings_booked: number
   status: string
@@ -88,10 +89,85 @@ export interface Task {
 }
 
 export interface AppConfig {
-  geminiKey: string
   supabaseUrl: string
   supabaseKey: string
-  apolloKey: string
-  rzpKeyId: string
-  rzpKeySecret: string
+}
+
+export type Role = 'admin' | 'user'
+
+export interface Profile {
+  id: string
+  organization_id: string | null
+  email: string
+  full_name: string | null
+  avatar_url: string | null
+  role: Role
+  created_at: string
+  updated_at: string
+}
+
+export interface Organization {
+  id: string
+  name: string
+  owner_id: string | null
+  plan: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Subscription {
+  id: string
+  organization_id: string
+  provider: string | null
+  provider_subscription_id: string | null
+  plan: string
+  status: string
+  current_period_end: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Contact {
+  id: string
+  organization_id: string
+  lead_id: string | null
+  name: string | null
+  email: string | null
+  phone: string | null
+  title: string | null
+  linkedin: string | null
+  created_at: string
+}
+
+export interface Invoice {
+  id: string
+  organization_id: string
+  transaction_id: string | null
+  number: string
+  business_name: string | null
+  amount: number
+  currency: string
+  status: string
+  due_date: string | null
+  issued_at: string
+  created_at: string
+}
+
+export interface Activity {
+  id: string
+  organization_id: string | null
+  actor_id: string | null
+  type: string
+  entity: string | null
+  entity_id: string | null
+  metadata: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface Setting {
+  id: string
+  organization_id: string
+  key: string
+  value: Record<string, unknown> | null
+  updated_at: string
 }
